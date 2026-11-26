@@ -18,6 +18,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+  "prek>=0.5.11",
   "pytest>=9.0.2",
   "pytest-cov>=7.0.0",
   "ruff>=0.17.0",

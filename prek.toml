@@ -1,0 +1,15 @@
+# Configuration file for `prek`, a git hook framework written in Rust.
+# See https://prek.j178.dev for more information.
+#:schema https://www.schemastore.org/prek.json
+
+[[repos]]
+repo = "local"
+hooks = [
+  {
+    id = "no-secrets-in-config",
+    name = "No GitHub token in config.json",
+    language = "pygrep",
+    entry = "github_token|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----",
+    files = '^config\.json$'
+  }
+]

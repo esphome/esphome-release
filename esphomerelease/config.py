@@ -52,7 +52,7 @@ def load_config() -> dict[str, Any]:
                     f"No {CONFIG_FILE} in {cwd}, its parent, sibling or child directories, "
                     "or the espr install location. "
                     "Run espr from the esphome-release folder "
-                    "(see README.md to create config.json)."
+                    "(see README.md for the config.json setup)."
                 )
             raise ConfigNotFoundError(message) from None
     with config_path.open() as config_file:

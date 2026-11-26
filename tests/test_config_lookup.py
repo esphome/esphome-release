@@ -160,7 +160,7 @@ def test_nothing_found(config_mod: ModuleType, tmp_path: Path, monkeypatch: pyte
         f"No config.json in {cwd}, its parent, sibling or child directories, "
         "or the espr install location. "
         "Run espr from the esphome-release folder "
-        "(see README.md to create config.json)."
+        "(see README.md for the config.json setup)."
     )
     assert exc.value.__suppress_context__ is True
 
