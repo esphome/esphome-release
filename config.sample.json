@@ -4,5 +4,10 @@
   "esphome_io_path": "../esphome.io",
   "esphome_hassio_path": "../home-assistant-addon",
   "esphome_issues_path": "../issues",
-  "esphome_feature_requests_path": "../feature-requests"
+  "esphome_feature_requests_path": "../feature-requests",
+  "github_app": {
+    "app_id": 247347,
+    "installation_id": 30173410,
+    "private_key": "op://ESPHome/tb3zhfnk7dtpc6u7boqcos57aq/esphome.2026-11-24.private-key.pem"
+  }
 }

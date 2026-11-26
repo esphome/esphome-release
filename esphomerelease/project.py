@@ -23,7 +23,7 @@ from .cherry_pick_override import (
 )
 from .config import CONFIG
 from .exceptions import EsphomeReleaseError
-from .github import get_session
+from .github import app_git_env, app_mode_enabled, get_session
 from .model import Branch, BranchType, Version
 from .util import confirm, execute_command, gprint, process_asynchronously, require_interactive
 
@@ -661,6 +661,9 @@ class Project:
 
     def run_git(self, *args, **kwargs):
         """Run a git command given by args."""
+        if app_mode_enabled():
+            # Commit and authenticate as the GitHub App bot, without signing.
+            kwargs["env"] = app_git_env(kwargs.get("env"))
         return self.run_command("git", *args, **kwargs)
 
     def run_command(self, *args, **kwargs):

@@ -419,6 +419,7 @@ dependencies = [
     { name = "github3-py" },
     { name = "jinja2" },
     { name = "pexpect" },
+    { name = "pyjwt", extra = ["crypto"] },
     { name = "pyyaml" },
     { name = "requests" },
 ]
@@ -437,6 +438,7 @@ requires-dist = [
     { name = "github3-py", specifier = "==3.2.0" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "pexpect", specifier = "==4.9.0" },
+    { name = "pyjwt", extras = ["crypto"], specifier = "==2.15.1" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "requests", specifier = "==2.34.2" },
 ]

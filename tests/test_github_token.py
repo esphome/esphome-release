@@ -28,11 +28,12 @@ class FakeCompletedProcess:
 @pytest.fixture(autouse=True)
 def reset_caches(monkeypatch):
     """Clear the process-lifetime caches so each test resolves afresh."""
-    github_mod.get_token.cache_clear()
+    github_mod._user_token.cache_clear()
     github_mod.get_session.cache_clear()
     monkeypatch.delitem(github_mod.CONFIG, "github_token", raising=False)
+    monkeypatch.delitem(github_mod.CONFIG, "github_app", raising=False)
     yield
-    github_mod.get_token.cache_clear()
+    github_mod._user_token.cache_clear()
     github_mod.get_session.cache_clear()
 
 

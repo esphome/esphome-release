@@ -57,6 +57,18 @@ def _reset_non_interactive():
         util.set_non_interactive(False)
 
 
+@pytest.fixture(autouse=True)
+def _human_github_identity(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Act as the human unless a test opts into GitHub App mode itself.
+
+    A local config.json may carry a `github_app` block, which would make git
+    and API calls in unrelated tests try to read the key with `op`.
+    """
+    github = sys.modules.get("esphomerelease.github")
+    if github is not None:
+        monkeypatch.delitem(github.CONFIG, "github_app", raising=False)
+
+
 @pytest.fixture
 def cutting(tmp_path, monkeypatch):
     repo_dir = tmp_path / "repo"

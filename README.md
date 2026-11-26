@@ -27,3 +27,21 @@ gh auth refresh -s repo
 ```
 
 As a fallback, an optional `github_token` key in `config.json` is still honoured when `gh` cannot supply a token. Prefer the `gh` route: a personal access token in `config.json` sits on disk in plaintext.
+
+### Acting as the GitHub App
+
+Instead of acting as you, the tool can act as the `esphome[bot]` GitHub App installation. Add an optional `github_app` key to `config.json`:
+
+```json
+"github_app": {
+  "app_id": 247347,
+  "installation_id": 30173410,
+  "private_key": "op://ESPHome/tb3zhfnk7dtpc6u7boqcos57aq/esphome.2026-11-24.private-key.pem"
+}
+```
+
+`private_key` is a 1Password secret reference to the app's PEM private key. It is read once per run with `op read`, so this needs the [1Password CLI](https://developer.1password.com/docs/cli/) (`op`) with the desktop app integration enabled. The key is kept in memory only and never written to disk.
+
+With `github_app` set, every API call uses an installation token that is refreshed automatically before it expires, and every git command the tool runs commits as the bot (`<slug>[bot]` with its `users.noreply.github.com` address, signing disabled) and pushes and fetches over HTTPS with that token. The token is passed through git's environment config, never stored in `.git/config` or the remote URL, and SSH `github.com` remotes are rewritten to HTTPS for those commands. Without the key everything acts as you, exactly as above.
+
+The app must be a bypass actor on the protected-branch rulesets of the repositories, or its merges and pushes to those branches are rejected.
