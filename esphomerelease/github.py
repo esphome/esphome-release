@@ -63,17 +63,10 @@ def _token_from_gh_cli() -> str:
 def _user_token() -> str:
     """Return the human's GitHub token, resolving it once.
 
-    Prefers the token held by the GitHub CLI so that no secret has to live in
-    the plaintext config.json, and revoking access stays a `gh` concern. Falls
-    back to the optional `github_token` config key when gh cannot supply one.
+    The token only ever comes from the GitHub CLI, so no secret has to live in
+    the plaintext config.json and revoking access stays a `gh` concern.
     """
-    try:
-        return _token_from_gh_cli()
-    except EsphomeReleaseError:
-        token = CONFIG.get("github_token") or ""
-        if not token:
-            raise
-        return token
+    return _token_from_gh_cli()
 
 
 GITHUB_API: str = "https://api.github.com"
@@ -206,7 +199,7 @@ def get_token() -> str:
 
     With `github_app` configured this is the app installation token,
     refreshed transparently before it expires. Otherwise it is the human's
-    token from gh or the `github_token` config key, resolved once.
+    token from the GitHub CLI, resolved once.
     """
     app = _app_config()
     if app is not None:

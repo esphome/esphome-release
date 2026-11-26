@@ -92,7 +92,6 @@ def cutting(tmp_path, docs_repo, monkeypatch):
     _git(other, "add", ".")
     _git(other, "commit", "-m", "init")
     config = {
-        "github_token": "x",
         "step": False,
         "esphome_path": str(other),
         "esphome_io_path": str(work),

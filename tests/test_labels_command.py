@@ -26,7 +26,6 @@ def commands(tmp_path, monkeypatch):
     (components / "stray.py").touch()
 
     config = {
-        "github_token": "x",
         "step": False,
         "esphome_path": str(repo_dir),
         "esphome_io_path": str(repo_dir),

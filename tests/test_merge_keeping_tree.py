@@ -46,7 +46,6 @@ def modules(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     repo_dir = tmp_path / "repo"
     repo_dir.mkdir()
     config = {
-        "github_token": "x",
         "step": False,
         "esphome_path": str(repo_dir),
         "esphome_io_path": str(repo_dir),

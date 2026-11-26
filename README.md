@@ -26,8 +26,6 @@ The token needs the `repo` scope to create releases and pull requests. If it is 
 gh auth refresh -s repo
 ```
 
-As a fallback, an optional `github_token` key in `config.json` is still honoured when `gh` cannot supply a token. Prefer the `gh` route: a personal access token in `config.json` sits on disk in plaintext.
-
 ### Acting as the GitHub App
 
 Instead of acting as you, the tool can act as the `esphome[bot]` GitHub App installation. Add an optional `github_app` key to `config.json`:

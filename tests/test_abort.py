@@ -49,7 +49,7 @@ def _evict(monkeypatch: pytest.MonkeyPatch) -> None:
 def cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> click.Group:
     repo_dir = tmp_path / "repo"
     repo_dir.mkdir()
-    config = {"github_token": "x", "step": False}
+    config = {"step": False}
     config.update({key: str(repo_dir) for key in REPO_KEYS})
     monkeypatch.chdir(tmp_path)
     (tmp_path / "config.json").write_text(json.dumps(config))

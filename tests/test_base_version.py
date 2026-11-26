@@ -30,7 +30,6 @@ def modules(tmp_path, monkeypatch):
     repo_dir = tmp_path / "repo"
     repo_dir.mkdir()
     config = {
-        "github_token": "x",
         "step": False,
         "esphome_path": str(repo_dir),
         "esphome_io_path": str(repo_dir),

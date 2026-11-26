@@ -197,7 +197,7 @@ def test_main_wrong_directory(
 def test_main_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     repo_dir = tmp_path / "repo"
     repo_dir.mkdir()
-    config = {"github_token": "x", "step": False}
+    config = {"step": False}
     config.update({key: str(repo_dir) for key in REPO_KEYS})
     monkeypatch.chdir(tmp_path)
     (tmp_path / "config.json").write_text(json.dumps(config))
@@ -221,7 +221,7 @@ def test_module_entry_point(
 
     repo_dir = tmp_path / "repo"
     repo_dir.mkdir()
-    config = {"github_token": "x", "step": False}
+    config = {"step": False}
     config.update({key: str(repo_dir) for key in REPO_KEYS})
     monkeypatch.chdir(tmp_path)
     (tmp_path / "config.json").write_text(json.dumps(config))
@@ -331,7 +331,7 @@ def test_main_from_far_away_cwd_switches_to_install_dir(
     cwd = _far_cwd(tmp_path, monkeypatch)
     repo_dir = tmp_path / "repo"
     repo_dir.mkdir()
-    config = {"github_token": "x", "step": False}
+    config = {"step": False}
     config.update({key: str(repo_dir) for key in REPO_KEYS})
     fake_config = tmp_path / "fake-config.json"
     fake_config.write_text(json.dumps(config))

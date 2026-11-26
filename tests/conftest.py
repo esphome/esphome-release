@@ -76,7 +76,6 @@ def cutting(tmp_path, monkeypatch):
     (repo_dir / "script").mkdir()
     (repo_dir / "script" / "blog_post_template.mdx").write_text(BLOG_TEMPLATE)
     config = {
-        "github_token": "x",
         "step": False,
         "esphome_path": str(repo_dir),
         "esphome_io_path": str(repo_dir),

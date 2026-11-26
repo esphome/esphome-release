@@ -2,8 +2,8 @@
 
 ``esphomerelease.github`` no longer reads a long-lived personal access token
 out of ``config.json``. It asks the GitHub CLI for its stored OAuth token via
-``gh auth token`` and only falls back to the now-optional ``github_token``
-config key, so nothing keeps a secret in a plaintext file in the repo folder.
+``gh auth token`` and nothing else, so no secret is kept in a plaintext file in
+the repo folder.
 
 Only the ``subprocess`` boundary is faked here: the resolution helpers
 themselves run for real, including every failure path.
@@ -30,7 +30,6 @@ def reset_caches(monkeypatch):
     """Clear the process-lifetime caches so each test resolves afresh."""
     github_mod._user_token.cache_clear()
     github_mod.get_session.cache_clear()
-    monkeypatch.delitem(github_mod.CONFIG, "github_token", raising=False)
     monkeypatch.delitem(github_mod.CONFIG, "github_app", raising=False)
     yield
     github_mod._user_token.cache_clear()
@@ -135,32 +134,14 @@ def test_gh_returns_empty_token(gh_calls):
     assert "empty token" in str(err.value)
 
 
-def test_config_token_fallback(gh_calls, monkeypatch):
-    """An existing config keeps working when gh cannot supply a token."""
+def test_config_token_is_ignored(gh_calls, monkeypatch):
+    """A leftover github_token in config no longer rescues a gh failure."""
     _, results = gh_calls
     results.append(FileNotFoundError("gh"))
     monkeypatch.setitem(github_mod.CONFIG, "github_token", "from_config")
 
-    assert github_mod.get_token() == "from_config"
-
-
-def test_empty_config_token_is_not_used(gh_calls, monkeypatch):
-    """A blank github_token is treated as absent rather than as a token."""
-    _, results = gh_calls
-    results.append(FakeCompletedProcess(returncode=1, stderr="nope"))
-    monkeypatch.setitem(github_mod.CONFIG, "github_token", "")
-
     with pytest.raises(EsphomeReleaseError):
         github_mod.get_token()
-
-
-def test_missing_config_token_does_not_keyerror(gh_calls):
-    """github_token is optional: its absence must not raise a KeyError."""
-    _, results = gh_calls
-    results.append(FakeCompletedProcess(stdout="gho_fromcli"))
-
-    assert "github_token" not in github_mod.CONFIG
-    assert github_mod.get_token() == "gho_fromcli"
 
 
 class FakeGitHub:
