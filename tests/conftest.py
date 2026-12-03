@@ -102,6 +102,8 @@ INDEX_BASE = """\
 <ImgTable items={[
   ["ESP32", "/components/esp32/", "esp32.svg"],
   ["RP2040", "/components/rp2040/", "rp2040.svg"],
+  ["VNC Client", "/components/vnc/", "vnc.svg", "dark-invert"],
+  ["ESPectre", "/components/espectre/", "espectre.svg"],
 ]} />
 
 ## Other
@@ -111,13 +113,16 @@ INDEX_BASE = """\
 ]} />
 """
 
-# Against INDEX_BASE this adds one component in two tables (dedupe by URL),
-# one single-table component, moves the ESP32 row and renames RP2040 to RP2.
+# Against INDEX_BASE this adds one component in two tables (dedupe by page),
+# one single-table component, moves the ESP32 row, renames RP2040 to RP2 with a
+# new URL, re-badges the VNC row and adds an ESPectre platform anchor row.
 INDEX_HEAD = """\
 <ImgTable items={[
   ["New Thing", "/components/new_thing/", "new_thing.svg"],
   ["RP2", "/components/rp2/", "rp2040.svg"],
   ["ESP32", "/components/esp32/", "esp32.svg"],
+  ["VNC Client", "/components/vnc/", "badge:VNC"],
+  ["ESPectre", "/components/espectre/", "espectre.svg"],
 ]} />
 
 ## Other
@@ -125,6 +130,7 @@ INDEX_HEAD = """\
 <ImgTable items={[
   ["New Thing", "/components/new_thing/", "new_thing.svg"],
   ["UFM-01 Flow Meter", "/components/ufm01/", "ufm01.png", "Flow & Temperature"],
+  ["ESPectre", "/components/espectre/#text", "espectre.svg"],
   ["Zigbee", "/components/zigbee/", "zigbee.svg"],
 ]} />
 """

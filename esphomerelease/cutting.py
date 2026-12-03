@@ -857,34 +857,47 @@ COMPONENTS_INDEX = "src/content/docs/components/index.mdx"
 _IMG_TABLE_ROW_RE = re.compile(r'^\["[^"]+"\s*,\s*"(?P<url>[^"]+)"')
 
 
-def _new_component_table_lines(base: Version) -> list[str]:
-    """ImgTable rows added to the components index since the ``base`` release.
+def _index_rows(content: str) -> list[tuple[str, str]]:
+    """``(page, row)`` pairs for every ImgTable row in a components index.
 
-    Diffs the docs components index between the ``base`` release tag and the
-    checked-out bump branch: every ImgTable row added during the cycle is a
-    freshly documented component, so it drafts the changelog's featured table.
-    Rows are deduplicated by URL (one component can be listed in several
-    categories) and rows that merely moved within the file are skipped. Edited
-    rows (e.g. a rename) can still slip through — the MANUAL marker stays on
-    the page so the block gets curated by hand.
+    ``page`` is the row's URL without its ``#fragment``, so rows that link to
+    a platform section of an existing component page share its page.
+    """
+    rows = []
+    for line in content.split("\n"):
+        row = line.strip()
+        match = _IMG_TABLE_ROW_RE.match(row)
+        if match is not None:
+            rows.append((match.group("url").split("#", 1)[0], row))
+    return rows
+
+
+def _new_component_table_lines(base: Version) -> list[str]:
+    """ImgTable rows for component pages added to the docs since ``base``.
+
+    Compares the docs components index at the ``base`` release tag with the
+    checked-out bump branch: a row whose page is not linked anywhere in the
+    base index documents a component new this cycle, so it drafts the
+    changelog's featured table. Comparing pages, not row text, skips rows that
+    were only re-badged, renamed or moved, and rows that add a ``#platform``
+    anchor on an already documented page. Rows are deduplicated by page (one
+    component can be listed in several categories). A component whose URL
+    changed still slips through, so the MANUAL marker stays on the page and
+    the block gets curated by hand.
     """
     try:
-        diff = EsphomeDocsProject.run_git("diff", f"{base}...HEAD", "--", COMPONENTS_INDEX, fail_ok=True).decode()
+        base_index = EsphomeDocsProject.run_git("show", f"{base}:{COMPONENTS_INDEX}", fail_ok=True).decode()
+        head_index = EsphomeDocsProject.run_git("show", f"HEAD:{COMPONENTS_INDEX}", fail_ok=True).decode()
     except EsphomeReleaseError:
-        gprint(f"Could not diff {COMPONENTS_INDEX} against {base}, please fill in the featured components manually")
+        gprint(f"Could not read {COMPONENTS_INDEX} at {base}, please fill in the featured components manually")
         return []
 
-    removed = {line[1:].strip() for line in diff.split("\n") if line.startswith("-") and not line.startswith("---")}
-    seen: set[str] = set()
+    seen = {page for page, _ in _index_rows(base_index)}
     rows: list[str] = []
-    for line in diff.split("\n"):
-        if not line.startswith("+"):
+    for page, row in _index_rows(head_index):
+        if page in seen:
             continue
-        row = line[1:].strip()
-        match = _IMG_TABLE_ROW_RE.match(row)
-        if match is None or row in removed or match.group("url") in seen:
-            continue
-        seen.add(match.group("url"))
+        seen.add(page)
         rows.append(row)
     return rows
 
