@@ -990,6 +990,22 @@ RELEASE_NOTES_PROMPTS = (
 # generator's cache directory for ``--assemble`` to pick up.
 CLAUDE_CLI = "claude"
 
+# The read-only shell commands (plus mkdir for the response directory) the CLI
+# may run while answering a prompt. They are passed explicitly so the run does
+# not depend on the allow rules in the personal Claude settings of whoever cuts
+# the release. ``find`` is deliberately left out: ``-delete`` and ``-exec``
+# make it more than read-only.
+CLAUDE_ALLOWED_TOOLS: tuple[str, ...] = (
+    "Bash(ls:*)",
+    "Bash(grep:*)",
+    "Bash(cat:*)",
+    "Bash(head:*)",
+    "Bash(tail:*)",
+    "Bash(wc:*)",
+    "Bash(jq:*)",
+    "Bash(mkdir:*)",
+)
+
 
 def _run_docs_command(*args: str) -> bool:
     """Run a command in the docs checkout; report a failure instead of raising.
@@ -1037,6 +1053,8 @@ def _generate_release_notes(version: Version) -> None:
             CLAUDE_CLI,
             "--permission-mode",
             "acceptEdits",
+            "--allowedTools",
+            ",".join(CLAUDE_ALLOWED_TOOLS),
             "-p",
             f"Read {prompt} and follow the instructions in it.",
         ):

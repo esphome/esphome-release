@@ -381,9 +381,16 @@ def _claude_call(cutting, name: str) -> tuple:
         cutting.CLAUDE_CLI,
         "--permission-mode",
         "acceptEdits",
+        "--allowedTools",
+        ",".join(cutting.CLAUDE_ALLOWED_TOOLS),
         "-p",
         f"Read {prompt} and follow the instructions in it.",
     )
+
+
+def test_claude_allowed_tools_have_no_commas(cutting) -> None:
+    """The tools are comma-joined into one argument, so none may contain a comma."""
+    assert all("," not in tool for tool in cutting.CLAUDE_ALLOWED_TOOLS)
 
 
 def test_generate_release_notes_runs_every_step(cutting, monkeypatch):
