@@ -187,10 +187,12 @@ overview, feature highlights, upgrade checklist, and breaking changes.
 
 
 def test_new_component_table_lines(cutting, docs_git):
-    """Added rows are collected once each; moved rows are skipped.
+    """Rows for new pages are collected once each; the rest are skipped.
 
-    The renamed RP2040 row is indistinguishable from a new component and is
-    included — the MANUAL marker leaves the block to human curation.
+    Moved, re-badged, slash-less and ``#platform`` anchor rows all link to
+    pages the base index already has. The RP2040 row renamed to a new URL is
+    indistinguishable from a new component and is included — the MANUAL
+    marker leaves the block to human curation.
     """
     from esphomerelease.model import Version
 

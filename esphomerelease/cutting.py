@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import NamedTuple
+from urllib.parse import urlsplit, urlunsplit
 
 import click
 from github3.pulls import PullRequest
@@ -857,34 +858,51 @@ COMPONENTS_INDEX = "src/content/docs/components/index.mdx"
 _IMG_TABLE_ROW_RE = re.compile(r'^\["[^"]+"\s*,\s*"(?P<url>[^"]+)"')
 
 
-def _new_component_table_lines(base: Version) -> list[str]:
-    """ImgTable rows added to the components index since the ``base`` release.
+def _index_rows(content: str) -> list[tuple[str, str]]:
+    """``(page, row)`` pairs for every ImgTable row in a components index.
 
-    Diffs the docs components index between the ``base`` release tag and the
-    checked-out bump branch: every ImgTable row added during the cycle is a
-    freshly documented component, so it drafts the changelog's featured table.
-    Rows are deduplicated by URL (one component can be listed in several
-    categories) and rows that merely moved within the file are skipped. Edited
-    rows (e.g. a rename) can still slip through — the MANUAL marker stays on
-    the page so the block gets curated by hand.
+    ``page`` is the row's URL without its ``?query`` and ``#fragment`` and
+    with one trailing slash, so rows that link to a platform section of an
+    existing component page, or that dropped the slash, share its page.
     """
-    try:
-        diff = EsphomeDocsProject.run_git("diff", f"{base}...HEAD", "--", COMPONENTS_INDEX, fail_ok=True).decode()
-    except EsphomeReleaseError:
-        gprint(f"Could not diff {COMPONENTS_INDEX} against {base}, please fill in the featured components manually")
-        return []
-
-    removed = {line[1:].strip() for line in diff.split("\n") if line.startswith("-") and not line.startswith("---")}
-    seen: set[str] = set()
-    rows: list[str] = []
-    for line in diff.split("\n"):
-        if not line.startswith("+"):
-            continue
-        row = line[1:].strip()
+    rows = []
+    for line in content.split("\n"):
+        row = line.strip()
         match = _IMG_TABLE_ROW_RE.match(row)
-        if match is None or row in removed or match.group("url") in seen:
+        if match is not None:
+            url = urlsplit(match.group("url"))
+            page = urlunsplit((url.scheme, url.netloc, url.path.rstrip("/") + "/", "", ""))
+            rows.append((page, row))
+    return rows
+
+
+def _new_component_table_lines(base: Version) -> list[str]:
+    """ImgTable rows for component pages added to the docs since ``base``.
+
+    Compares the docs components index at the ``base`` release tag with the
+    checked-out bump branch: a row whose page is not linked anywhere in the
+    base index documents a component new this cycle, so it drafts the
+    changelog's featured table. Comparing pages, not row text, skips rows that
+    were only re-badged, renamed or moved, and rows that add a ``#platform``
+    anchor on an already documented page. Rows are deduplicated by page (one
+    component can be listed in several categories). A component whose URL
+    changed still slips through, so the MANUAL marker stays on the page and
+    the block gets curated by hand.
+    """
+    indexes: dict[str, str] = {}
+    for ref in (str(base), "HEAD"):
+        try:
+            indexes[ref] = EsphomeDocsProject.run_git("show", f"{ref}:{COMPONENTS_INDEX}", fail_ok=True).decode()
+        except EsphomeReleaseError:
+            gprint(f"Could not read {COMPONENTS_INDEX} at {ref}, please fill in the featured components manually")
+            return []
+
+    seen = {page for page, _ in _index_rows(indexes[str(base)])}
+    rows: list[str] = []
+    for page, row in _index_rows(indexes["HEAD"]):
+        if page in seen:
             continue
-        seen.add(match.group("url"))
+        seen.add(page)
         rows.append(row)
     return rows
 
