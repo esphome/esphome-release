@@ -885,16 +885,17 @@ def _new_component_table_lines(base: Version) -> list[str]:
     changed still slips through, so the MANUAL marker stays on the page and
     the block gets curated by hand.
     """
-    try:
-        base_index = EsphomeDocsProject.run_git("show", f"{base}:{COMPONENTS_INDEX}", fail_ok=True).decode()
-        head_index = EsphomeDocsProject.run_git("show", f"HEAD:{COMPONENTS_INDEX}", fail_ok=True).decode()
-    except EsphomeReleaseError:
-        gprint(f"Could not read {COMPONENTS_INDEX} at {base}, please fill in the featured components manually")
-        return []
+    indexes: dict[str, str] = {}
+    for ref in (str(base), "HEAD"):
+        try:
+            indexes[ref] = EsphomeDocsProject.run_git("show", f"{ref}:{COMPONENTS_INDEX}", fail_ok=True).decode()
+        except EsphomeReleaseError:
+            gprint(f"Could not read {COMPONENTS_INDEX} at {ref}, please fill in the featured components manually")
+            return []
 
-    seen = {page for page, _ in _index_rows(base_index)}
+    seen = {page for page, _ in _index_rows(indexes[str(base)])}
     rows: list[str] = []
-    for page, row in _index_rows(head_index):
+    for page, row in _index_rows(indexes["HEAD"]):
         if page in seen:
             continue
         seen.add(page)
