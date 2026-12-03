@@ -68,7 +68,7 @@ def test_live_failure_reaches_retry_prompt(util, monkeypatch):
 
 
 def test_fail_ok_still_raises(util):
-    """fail_ok suppresses the user prompt but still raises (has_local_changes
+    """fail_ok suppresses the user prompt but still raises (_has_staged_changes
     relies on this to detect non-zero exits)."""
     from esphomerelease.exceptions import EsphomeReleaseError
 

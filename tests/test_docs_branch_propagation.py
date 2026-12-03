@@ -336,7 +336,66 @@ def test_discard_local_changes_aborts_when_declined(cutting, docs_repo, monkeypa
     (work / "README").write_text("edited\n")
     monkeypatch.setattr(click, "confirm", lambda *a, **k: False)
 
-    with pytest.raises(EsphomeReleaseError, match="local changes in docs"):
+    with pytest.raises(EsphomeReleaseError, match="local changes or untracked files in docs"):
         util._discard_local_changes()
 
     assert (work / "README").read_text() == "edited\n"
+
+
+def test_has_local_changes_counts_untracked_files(cutting, docs_repo):
+    """An untracked file alone is a local change, and confirming removes it."""
+    import click
+
+    from esphomerelease import util
+    from esphomerelease.project import EsphomeDocsProject
+
+    work, _ = docs_repo
+    assert not EsphomeDocsProject.has_local_changes
+    stale = work / "src" / "blog" / "stale.mdx"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("stale\n")
+
+    assert EsphomeDocsProject.has_local_changes
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(click, "confirm", lambda *a, **k: True)
+        util._discard_local_changes()
+
+    assert not stale.exists()
+    assert not EsphomeDocsProject.has_local_changes
+
+
+def test_has_local_changes_counts_modified_and_staged_files(cutting, docs_repo):
+    """Unstaged and staged edits to tracked files both count."""
+    from esphomerelease.project import EsphomeDocsProject
+
+    work, _ = docs_repo
+    (work / "README").write_text("edited\n")
+    assert EsphomeDocsProject.has_local_changes
+
+    _git(work, "add", "README")
+    assert EsphomeDocsProject.has_local_changes
+
+
+def test_has_local_changes_ignores_gitignored_files(cutting, docs_repo):
+    """Ignored files are not changes: ``clean -fd`` leaves them, so they must survive."""
+    import click
+
+    from esphomerelease import util
+    from esphomerelease.project import EsphomeDocsProject
+
+    work, _ = docs_repo
+    (work / ".gitignore").write_text("cache/\n")
+    _git(work, "add", ".gitignore")
+    _git(work, "commit", "-m", "ignore cache")
+    cache = work / "cache" / "data"
+    cache.parent.mkdir()
+    cache.write_text("keep\n")
+
+    assert not EsphomeDocsProject.has_local_changes
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(click, "confirm", lambda *a, **k: pytest.fail("should not prompt"))
+        util._discard_local_changes()
+
+    assert cache.read_text() == "keep\n"

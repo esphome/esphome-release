@@ -887,11 +887,12 @@ class Project:
 
     @property
     def has_local_changes(self) -> bool:
-        try:
-            self.run_git("diff-index", "--quiet", "HEAD", "--", fail_ok=True, silent=True)
-            return False
-        except EsphomeReleaseError:
-            return True
+        """Whether ``reset --hard`` + ``clean -fd`` would remove anything.
+
+        True for modified, staged and untracked files. Gitignored files do not
+        count: ``clean -fd`` leaves them alone.
+        """
+        return bool(self.run_git("status", "--porcelain", silent=True).strip())
 
     def _has_staged_changes(self) -> bool:
         try:

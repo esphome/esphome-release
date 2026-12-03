@@ -178,22 +178,22 @@ def process_asynchronously(jobs, heading: str | None = None, num_threads: int = 
 
 
 def _discard_local_changes():
-    """Reset any uncommitted work in the code and docs repos, after asking."""
+    """Reset uncommitted work and untracked files in the code and docs repos, after asking."""
     from .project import EsphomeDocsProject, EsphomeProject  # noqa: PLC0415 - project imports util
 
     for project in (EsphomeProject, EsphomeDocsProject):
         if not project.has_local_changes:
             continue
-        require_interactive(f"local changes in the {project.shortname} repository at {project.path}")
+        require_interactive(f"local changes or untracked files in the {project.shortname} repository at {project.path}")
         if not click.confirm(
             click.style(
-                f"Local changes in {project.shortname} repository! "
+                f"Local changes or untracked files in {project.shortname} repository! "
                 "Discard them with `git reset --hard` and `git clean -fd`?",
                 fg="yellow",
             ),
             default=True,
         ):
-            raise EsphomeReleaseError(f"Aborted: local changes in {project.shortname} repository")
+            raise EsphomeReleaseError(f"Aborted: local changes or untracked files in {project.shortname} repository")
         project.run_git("reset", "--hard", "HEAD")
         project.run_git("clean", "-fd")
 

@@ -120,7 +120,7 @@ def test_open_helpers_skip(ni: SimpleNamespace, monkeypatch: pytest.MonkeyPatch)
 def test_discard_local_changes_raises(ni: SimpleNamespace, monkeypatch: pytest.MonkeyPatch) -> None:
     _no_tty(monkeypatch)
     monkeypatch.setattr(type(ni.project.EsphomeProject), "has_local_changes", property(lambda self: True))
-    with pytest.raises(EsphomeReleaseError, match=r"local changes in the esphome repository"):
+    with pytest.raises(EsphomeReleaseError, match=r"local changes or untracked files in the esphome repository"):
         ni.util._discard_local_changes()
 
 
