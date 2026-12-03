@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import NamedTuple
+from urllib.parse import urlsplit, urlunsplit
 
 import click
 from github3.pulls import PullRequest
@@ -860,15 +861,18 @@ _IMG_TABLE_ROW_RE = re.compile(r'^\["[^"]+"\s*,\s*"(?P<url>[^"]+)"')
 def _index_rows(content: str) -> list[tuple[str, str]]:
     """``(page, row)`` pairs for every ImgTable row in a components index.
 
-    ``page`` is the row's URL without its ``#fragment``, so rows that link to
-    a platform section of an existing component page share its page.
+    ``page`` is the row's URL without its ``?query`` and ``#fragment`` and
+    with one trailing slash, so rows that link to a platform section of an
+    existing component page, or that dropped the slash, share its page.
     """
     rows = []
     for line in content.split("\n"):
         row = line.strip()
         match = _IMG_TABLE_ROW_RE.match(row)
         if match is not None:
-            rows.append((match.group("url").split("#", 1)[0], row))
+            url = urlsplit(match.group("url"))
+            page = urlunsplit((url.scheme, url.netloc, url.path.rstrip("/") + "/", "", ""))
+            rows.append((page, row))
     return rows
 
 

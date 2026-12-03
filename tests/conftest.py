@@ -104,6 +104,7 @@ INDEX_BASE = """\
   ["RP2040", "/components/rp2040/", "rp2040.svg"],
   ["VNC Client", "/components/vnc/", "vnc.svg", "dark-invert"],
   ["ESPectre", "/components/espectre/", "espectre.svg"],
+  ["Zephyr", "/components/zephyr/", "zephyr.svg"],
 ]} />
 
 ## Other
@@ -115,7 +116,8 @@ INDEX_BASE = """\
 
 # Against INDEX_BASE this adds one component in two tables (dedupe by page),
 # one single-table component, moves the ESP32 row, renames RP2040 to RP2 with a
-# new URL, re-badges the VNC row and adds an ESPectre platform anchor row.
+# new URL, re-badges the VNC row, adds an ESPectre platform anchor row and drops
+# the trailing slash from the Zephyr row.
 INDEX_HEAD = """\
 <ImgTable items={[
   ["New Thing", "/components/new_thing/", "new_thing.svg"],
@@ -123,6 +125,7 @@ INDEX_HEAD = """\
   ["ESP32", "/components/esp32/", "esp32.svg"],
   ["VNC Client", "/components/vnc/", "badge:VNC"],
   ["ESPectre", "/components/espectre/", "espectre.svg"],
+  ["Zephyr", "/components/zephyr", "zephyr.svg"],
 ]} />
 
 ## Other
