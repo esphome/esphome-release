@@ -18,7 +18,7 @@ from .changelog_url import (
 )
 from .docs_pr_links import extract_docs_pr_numbers, is_confirmed_pair
 from .exceptions import EsphomeReleaseError
-from .model import Branch, BranchType, Version
+from .model import MONTHS_PER_YEAR, Branch, BranchType, Version
 from .project import EsphomeDocsProject, EsphomeProject, Project
 from .util import (
     ask_prompt,
@@ -540,9 +540,6 @@ def _open_next_cycle_milestone(version: Version):
     due_on = milestone_due_on(feature_freeze_date(next_year, next_month))
     for proj in [EsphomeProject, EsphomeDocsProject]:
         proj.ensure_milestone(title, due_on=due_on)
-
-
-MONTHS_PER_YEAR = 12
 
 
 def _next_cycle_year_month(version: Version) -> tuple[int, int]:

@@ -59,3 +59,15 @@ def test_sorted_matches_expected_order():
     versions = [Version.parse(value) for value in reversed(ORDERED)]
 
     assert [str(v) for v in sorted(versions)] == [str(Version.parse(value)) for value in ORDERED]
+
+
+@pytest.mark.parametrize(
+    ("current", "expected"),
+    [
+        ("2026.11.0b1", "2026.12.0-dev"),
+        ("2026.12.0b1", "2027.1.0-dev"),
+        ("2026.12.3", "2027.1.0-dev"),
+    ],
+)
+def test_next_dev_version_rolls_over_year(current: str, expected: str) -> None:
+    assert str(Version.parse(current).next_dev_version) == expected

@@ -11,6 +11,8 @@ class Branch(enum.Enum):
 
 BranchType = str | Branch
 
+MONTHS_PER_YEAR: int = 12
+
 
 @dataclass(eq=True, frozen=True)
 class Version:
@@ -56,6 +58,9 @@ class Version:
 
     @property
     def next_dev_version(self):
+        # Versions are year.month, so December rolls over to January of next year.
+        if self.minor >= MONTHS_PER_YEAR:
+            return self.replace(major=self.major + 1, minor=1, patch=0, beta=0, dev=True)
         return self.replace(
             minor=self.minor + 1,
             patch=0,
