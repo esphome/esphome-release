@@ -7,6 +7,7 @@ used elsewhere in this repo).
 """
 
 import importlib
+import sys
 
 import pytest
 
@@ -83,3 +84,18 @@ def test_fail_ok_live_raises(util):
 
     with pytest.raises(EsphomeReleaseError):
         util.execute_command("sh", "-c", "exit 1", fail_ok=True, live=True, silent=True)
+
+
+def test_live_on_line_receives_every_line_in_order(util) -> None:
+    """All output reaches on_line, including lines still buffered at exit."""
+    script = (
+        "import sys\nfor i in range(200):\n    print(f'line {i}')\nsys.stdout.flush()\nprint('last', file=sys.stderr)\n"
+    )
+    seen: list[str] = []
+    util.execute_command(sys.executable, "-c", script, live=True, on_line=seen.append, silent=True)
+    assert seen == [f"line {i}\n" for i in range(200)] + ["last\n"]
+
+
+def test_live_without_on_line_prints(util, capsys: pytest.CaptureFixture[str]) -> None:
+    util.execute_command(sys.executable, "-c", "print('a'); print('b')", live=True, silent=True)
+    assert capsys.readouterr().out == "a\nb\n"

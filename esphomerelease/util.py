@@ -298,6 +298,7 @@ def execute_command(*args: str, **kwargs: Any) -> bytes:
 
     show: Show the stdout output
     live: Directly print all command output to stdout
+    on_line: With live, called with each decoded output line instead of printing it
     on_fail: Optional callback to call when returncode is non-zero
     fail_ok: If the command is allowed to fail, else notifies the user
     silent: Don't print anything about this command.
@@ -318,6 +319,7 @@ def execute_command(*args: str, **kwargs: Any) -> bytes:
 
     show = kwargs.pop("show", False)
     live = kwargs.pop("live", False)
+    on_line = kwargs.pop("on_line", None)
     on_fail = kwargs.pop("on_fail", None)
     kwargs.setdefault("stdout", subprocess.PIPE)
     kwargs.setdefault("stderr", subprocess.PIPE)
@@ -328,12 +330,14 @@ def execute_command(*args: str, **kwargs: Any) -> bytes:
         kwargs["stderr"] = subprocess.STDOUT
         # Popen (live) or CompletedProcess; the **kwargs overloads cannot be resolved statically.
         process = cast("Any", subprocess.Popen(args, **kwargs))
-        while True:
-            out = process.stdout.readline().decode()
-            sys.stdout.write(out)
-            sys.stdout.flush()
-            if process.poll() is not None:
-                break
+        for raw in iter(process.stdout.readline, b""):
+            out = raw.decode()
+            if on_line is not None:
+                on_line(out)
+            else:
+                sys.stdout.write(out)
+                sys.stdout.flush()
+        process.wait()
     else:
         process = cast("Any", subprocess.run(args, check=False, **kwargs))
 

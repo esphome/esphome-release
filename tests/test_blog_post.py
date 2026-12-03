@@ -383,6 +383,10 @@ def _claude_call(cutting, name: str) -> tuple:
         "acceptEdits",
         "--allowedTools",
         ",".join(cutting.CLAUDE_ALLOWED_TOOLS),
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--include-partial-messages",
         "-p",
         f"Read {prompt} and follow the instructions in it.",
     )
@@ -409,7 +413,11 @@ def test_generate_release_notes_runs_every_step(cutting, monkeypatch):
     ]
     # Output is streamed, and a failure is reported rather than prompting for
     # an interactive retry of a command this cut can do without.
-    assert all(kw == {"live": True, "fail_ok": True} for kw in kwargs_seen)
+    for args, kw in zip(commands, kwargs_seen, strict=True):
+        if args[0] == cutting.CLAUDE_CLI:
+            assert set(kw) == {"live", "fail_ok", "on_line"}
+        else:
+            assert kw == {"live": True, "fail_ok": True}
 
 
 def test_generate_release_notes_skips_prompts_that_were_not_written(cutting, monkeypatch):
@@ -533,3 +541,29 @@ def test_generate_release_notes_survives_a_missing_cli(cutting, monkeypatch):
         _claude_call(cutting, cutting.RELEASE_NOTES_PROMPTS[0]),
     ]
     assert any(msg.startswith(f"Running {cutting.CLAUDE_CLI} failed") for msg in messages)
+
+
+def test_claude_output_is_rendered_as_progress(cutting, monkeypatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """The CLI's stream-json lines reach the progress renderer via the real call site."""
+    import json
+
+    from esphomerelease.model import Version
+
+    _write_prompts(cutting, ["contributors.txt"])
+    seen = []
+
+    def fake_run_command(*args, **kwargs):
+        seen.append((args, kwargs))
+        if args[0] == cutting.CLAUDE_CLI:
+            kwargs["on_line"](json.dumps({"type": "system", "subtype": "init", "model": "claude-x"}) + "\n")
+            kwargs["on_line"](json.dumps({"type": "result", "is_error": False, "num_turns": 2}) + "\n")
+        return b""
+
+    monkeypatch.setattr(cutting.EsphomeDocsProject, "run_command", fake_run_command)
+
+    cutting._generate_release_notes(Version.parse("2026.7.0b1"))
+
+    out = capsys.readouterr().out
+    assert "  Model: claude-x" in out
+    assert "  Done in 0:00, 2 turns" in out
+    assert [("on_line" in kw) for args, kw in seen] == [False, True, False]

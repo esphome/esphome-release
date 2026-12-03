@@ -4,6 +4,7 @@ import datetime
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import NamedTuple
 from urllib.parse import urlsplit, urlunsplit
@@ -17,6 +18,7 @@ from .changelog_url import (
     changelog_website_url,
     use_website_link_for_release,
 )
+from .claude_progress import ClaudeProgress
 from .docs_pr_links import extract_docs_pr_numbers, is_confirmed_pair
 from .exceptions import EsphomeReleaseError
 from .model import MONTHS_PER_YEAR, Branch, BranchType, Version
@@ -1025,7 +1027,7 @@ CLAUDE_ALLOWED_TOOLS: tuple[str, ...] = (
 )
 
 
-def _run_docs_command(*args: str) -> bool:
+def _run_docs_command(*args: str, on_line: Callable[[str], None] | None = None) -> bool:
     """Run a command in the docs checkout; report a failure instead of raising.
 
     The release notes pass is best effort - the prompts, the AI and the
@@ -1033,8 +1035,9 @@ def _run_docs_command(*args: str) -> bool:
     not even be installed - and none of it is worth aborting a cut over, since
     the post can always be written by hand.
     """
+    extra = {} if on_line is None else {"on_line": on_line}
     try:
-        EsphomeDocsProject.run_command(*args, live=True, fail_ok=True)
+        EsphomeDocsProject.run_command(*args, live=True, fail_ok=True, **extra)
     except (EsphomeReleaseError, OSError) as err:
         gprint(f"Running {args[0]} failed: {err}", fg="red")
         return False
@@ -1067,15 +1070,25 @@ def _generate_release_notes(version: Version) -> None:
             gprint(f"No {name} prompt was generated, skipping it")
             continue
         gprint(f"Answering {name} with {CLAUDE_CLI}")
-        if not _run_docs_command(
-            CLAUDE_CLI,
-            "--permission-mode",
-            "acceptEdits",
-            "--allowedTools",
-            ",".join(CLAUDE_ALLOWED_TOOLS),
-            "-p",
-            f"Read {prompt} and follow the instructions in it.",
-        ):
+        # stream-json (which needs --verbose with -p) makes the CLI emit events
+        # as it works, where plain -p stays silent until done; ClaudeProgress
+        # renders them so the cut visibly makes progress.
+        with ClaudeProgress() as progress:
+            answered = _run_docs_command(
+                CLAUDE_CLI,
+                "--permission-mode",
+                "acceptEdits",
+                "--allowedTools",
+                ",".join(CLAUDE_ALLOWED_TOOLS),
+                "--output-format",
+                "stream-json",
+                "--verbose",
+                "--include-partial-messages",
+                "-p",
+                f"Read {prompt} and follow the instructions in it.",
+                on_line=progress.feed,
+            )
+        if not answered:
             return
     _run_docs_command(sys.executable, RELEASE_NOTES_SCRIPT, str(stable), "--assemble", "--blog-only")
 
